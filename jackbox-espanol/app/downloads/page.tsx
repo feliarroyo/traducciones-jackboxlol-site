@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import DownloadsView from "../components/views/DownloadsView";
 import { DOWNLOADS_REGISTRY } from "../data/downloadRegistry";
-import { getAllPatchInfo } from "../lib/getBuildVersion";
+import { withPatchInfo } from "../lib/getBuildVersion";
 
 export const metadata: Metadata = {
     title: "Descargas",
@@ -12,8 +12,6 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 export default async function DownloadsPage() {
-    const patchInfo = await getAllPatchInfo(DOWNLOADS_REGISTRY);
-    return (
-        <DownloadsView patchInfo={patchInfo} />
-    );
+    const games = await withPatchInfo(DOWNLOADS_REGISTRY);
+    return <DownloadsView games={games} />;
 }

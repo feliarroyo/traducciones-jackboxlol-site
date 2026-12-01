@@ -1,8 +1,10 @@
+import type { Lang, Platform, Store } from "./downloadFilters";
+
 export interface DownloadTarget {
     name: string;
-    platforms: string[];
-    stores: string[];
-    lang?: "latam" | "spain";
+    platforms: Platform[];
+    stores: Store[];
+    lang: Lang;
     notes?: string;
     link?: string;
     version_file?: string;

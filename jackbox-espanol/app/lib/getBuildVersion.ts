@@ -1,3 +1,5 @@
+import type { DownloadTarget, GameRegistryItem } from "../data/downloadRegistry";
+
 export async function getBuildVersion(url: string, property: string): Promise<string | null> {
   try {
     // Ask for GitHub's raw file
@@ -85,32 +87,29 @@ export interface PatchInfo {
   date: string | null;
 }
 
-interface VersionedTarget {
-  link?: string;
-  version_file?: string;
-  version_property?: string;
+export type PatchedTarget = DownloadTarget & { patch: PatchInfo };
+export type GameWithPatches = Omit<GameRegistryItem, "targets"> & { targets: PatchedTarget[] };
+
+const NO_PATCH_INFO: PatchInfo = { version: null, date: null };
+
+async function getPatchInfo({ link, version_file, version_property }: DownloadTarget): Promise<PatchInfo> {
+  if (!link?.trim() || !version_file || !version_property) return NO_PATCH_INFO;
+  const [version, date] = await Promise.all([
+    getBuildVersion(version_file, version_property),
+    getPatchReleaseDate(link),
+  ]);
+  return { version, date };
 }
 
-// Fetches version + release date for every target on the server (cached 1h by fetch),
-// so visitors' browsers never call GitHub directly. Keyed by download link.
-export async function getAllPatchInfo(
-  registry: { targets: VersionedTarget[] }[]
-): Promise<Record<string, PatchInfo>> {
-  const targets = registry
-    .flatMap((game) => game.targets)
-    .filter((t): t is Required<VersionedTarget> =>
-      Boolean(t.link?.trim() && t.version_file && t.version_property)
-    );
-
-  const entries = await Promise.all(
-    targets.map(async (t) => {
-      const [version, date] = await Promise.all([
-        getBuildVersion(t.version_file, t.version_property),
-        getPatchReleaseDate(t.link),
-      ]);
-      return [t.link, { version, date }] as const;
-    })
+// Attaches version + release date to every target, fetched on the server (cached 1h by fetch)
+// so visitors' browsers never call GitHub directly. All requests run in parallel.
+export function withPatchInfo(registry: GameRegistryItem[]): Promise<GameWithPatches[]> {
+  return Promise.all(
+    registry.map(async (game) => ({
+      ...game,
+      targets: await Promise.all(
+        game.targets.map(async (target) => ({ ...target, patch: await getPatchInfo(target) }))
+      ),
+    }))
   );
-
-  return Object.fromEntries(entries);
 }

@@ -2,18 +2,17 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { DOWNLOADS_REGISTRY, ENG_DOWNLOADS_REGISTRY, EXTRA_DOWNLOADS_REGISTRY } from "../../data/downloadRegistry";
+import { ENG_DOWNLOADS_REGISTRY, EXTRA_DOWNLOADS_REGISTRY } from "../../data/downloadRegistry";
 import GameDownloadButton from "../GameDownloadButton";
 import JackboxUtilityCard from "../JackboxUtilityCard";
 import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
 import InstallationInstructions from "../InstallationInstructions";
 import SegmentedControl, { type SegmentedOption } from "../ui/SegmentedControl";
-import type { PatchInfo } from "../../lib/getBuildVersion";
+import type { GameWithPatches } from "../../lib/getBuildVersion";
+import { selectTarget, type DownloadFilters, type Lang, type Platform } from "../../data/downloadFilters";
 
 // FILTER OPTIONS (values match the `platforms` / `stores` / `lang` fields of the download registry)
-type Platform = "win-linux" | "mac" | "switch";
-type Store = "default" | "epic" | "microsoft";
-type Lang = "latam" | "spain";
+type Store = DownloadFilters["store"];
 
 const PLATFORM_OPTIONS: SegmentedOption<Platform>[] = [
     { value: "win-linux", label: "Win/Linux" },
@@ -33,12 +32,12 @@ const LANG_OPTIONS: SegmentedOption<Lang>[] = [
     { value: "spain", label: "Sí" },
 ];
 
-export default function DownloadsPage({ patchInfo }: { patchInfo: Record<string, PatchInfo> }) {
+export default function DownloadsPage({ games }: { games: GameWithPatches[] }) {
     // TOGGLE FILTER STATES
     const [platformFilter, setPlatformFilter] = useState<Platform>("win-linux");
     const [storeFilter, setStoreFilter] = useState<Store>("default");
     const [langFilter, setLangFilter] = useState<Lang>("latam");
-
+    const filters: DownloadFilters = { platform: platformFilter, store: storeFilter, lang: langFilter };
 
     return (
         <div className="space-y-8 py-6">
@@ -97,64 +96,32 @@ export default function DownloadsPage({ patchInfo }: { patchInfo: Record<string,
 
                     {/* initial={false}: items in the server HTML are visible right away; only filter changes animate */}
                     <AnimatePresence mode="popLayout" initial={false}>
-                        {DOWNLOADS_REGISTRY.flatMap((game) => {
-                            // Determine the active storefront parameter to match against
-                            const targetStoreToMatch = platformFilter === "switch" ? "nintendo" : storeFilter;
+                        {games.map((game) => {
+                            const target = selectTarget(game.targets, filters);
+                            if (!target) return null;
 
-                            // Filter targets based on the user's active selections
-                            const environmentMatches = game.targets.filter((t) =>
-                                t.platforms.includes(platformFilter) && t.stores.includes(targetStoreToMatch)
+                            return (
+                                <motion.div
+                                    layout="position"
+                                    key={game.id}
+                                    initial={{ opacity: 0, scale: 0.9 }}
+                                    animate={{ opacity: 1, scale: 1 }}
+                                    exit={{ opacity: 0, scale: 0.9 }}
+                                    transition={{ duration: 0.25, ease: "easeInOut" }}
+                                    style={{ willChange: "opacity, transform" }}
+                                >
+                                    <GameDownloadButton
+                                        href={target.link || ""}
+                                        imageSrc={game.imageSrc || "/images/covers/default-pack.webp"}
+                                        altText={`Descargar parche para ${game.title}`}
+                                        isAdaptation={target.lang === "latam" && game.hasAdaptation}
+                                        isSpain={target.lang === "spain"}
+                                        noteTitle={game.title}
+                                        notes={target.notes}
+                                        patchInfo={target.patch}
+                                    />
+                                </motion.div>
                             );
-
-                            // See if has spain patches for this game, and if so, use them. Otherwise, fallback to LatAm.
-                            let matchingTargets = [];
-                            if (langFilter === "spain") {
-                                const spainTargets = environmentMatches.filter(t => t.lang === "spain");
-                                if (spainTargets.length > 0) {
-                                    matchingTargets = spainTargets;
-                                } else {
-                                    // if no Spain files exist, display Latam version instead
-                                    matchingTargets = environmentMatches.filter(t => t.lang === "latam");
-                                }
-                            } else {
-                                // Display Latam version
-                                matchingTargets = environmentMatches.filter(t => t.lang === "latam");
-                            }
-
-                            // Return wrapped motion elements to create the flat array
-                            return matchingTargets.map((target) => {
-                                // Key based on the gameID only
-                                const uniqueKey = game.id;
-
-                                return (
-                                    <motion.div
-                                        layout="position"
-                                        key={uniqueKey}
-
-                                        initial={{ opacity: 0, scale: 0.9 }}
-                                        animate={{ opacity: 1, scale: 1 }}
-                                        exit={{ opacity: 0, scale: 0.9 }}
-
-                                        transition={{
-                                            duration: 0.25,
-                                            ease: "easeInOut"
-                                        }}
-
-                                        style={{ willChange: "opacity, transform" }}
-                                    >
-                                        <GameDownloadButton
-                                            href={target.link || ""}
-                                            imageSrc={game.imageSrc || "/images/covers/default-pack.webp"}
-                                            altText={`Descargar parche para ${game.title}`}
-                                            isAdaptation={target.lang === "latam" && game.hasAdaptation}
-                                            isSpain={target.lang === "spain"}
-                                            noteTitle={game.title}
-                                            notes={target.notes}
-                                            patchInfo={target.link ? patchInfo[target.link] : undefined}
-                                        />
-                                    </motion.div>
-                                );
-                            });
                         })}
                     </AnimatePresence>
                 </motion.div>
