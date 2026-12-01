@@ -7,20 +7,37 @@ import GameDownloadButton from "../GameDownloadButton";
 import JackboxUtilityCard from "../JackboxUtilityCard";
 import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
 import InstallationInstructions from "../InstallationInstructions";
+import SegmentedControl, { type SegmentedOption } from "../ui/SegmentedControl";
 import type { PatchInfo } from "../../lib/getBuildVersion";
 
-// import type { Metadata } from "next";
+// FILTER OPTIONS (values match the `platforms` / `stores` / `lang` fields of the download registry)
+type Platform = "win-linux" | "mac" | "switch";
+type Store = "default" | "epic" | "microsoft";
+type Lang = "latam" | "spain";
 
-// export const metadata: Metadata = {
-//     title: "Descargas",
-//     description: "Descarga el parcheador, los parches de traducción y otros recursos útiles.",
-// };
+const PLATFORM_OPTIONS: SegmentedOption<Platform>[] = [
+    { value: "win-linux", label: "Win/Linux" },
+    { value: "mac", label: "Mac" },
+    { value: "switch", label: "Switch" },
+];
+const STORE_OPTIONS: SegmentedOption<Store>[] = [
+    { value: "default", label: "Steam" },
+    { value: "epic", label: "Epic" },
+    { value: "microsoft", label: "MS Store" },
+];
+const SWITCH_STORE_OPTIONS: SegmentedOption<"nintendo">[] = [
+    { value: "nintendo", label: "Nintendo eShop" },
+];
+const LANG_OPTIONS: SegmentedOption<Lang>[] = [
+    { value: "latam", label: "No" },
+    { value: "spain", label: "Sí" },
+];
 
 export default function DownloadsPage({ patchInfo }: { patchInfo: Record<string, PatchInfo> }) {
     // TOGGLE FILTER STATES
-    const [platformFilter, setPlatformFilter] = useState("win-linux"); // win-linux, mac, switch
-    const [storeFilter, setStoreFilter] = useState("default");       // default, epic, microsoft, nintendo
-    const [langFilter, setLangFilter] = useState("latam");       // latam, spain
+    const [platformFilter, setPlatformFilter] = useState<Platform>("win-linux");
+    const [storeFilter, setStoreFilter] = useState<Store>("default");
+    const [langFilter, setLangFilter] = useState<Lang>("latam");
 
 
     return (
@@ -48,96 +65,17 @@ export default function DownloadsPage({ patchInfo }: { patchInfo: Record<string,
                 <InstallationInstructions platformFilter={platformFilter} storeFilter={storeFilter} />
 
                 {/* THREE INTERACTIVE TOGGLE BARS */}
-                <LayoutGroup><div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-950/40 p-4 rounded-2xl border border-slate-800/80 text-xs font-bold">
-
-                    {/* PLATFORM TOGGLE */}
-                    <div className="space-y-2">
-                        <p id="filter-platform" className="text-amber-500 block text-center">Plataforma</p>
-                        <div role="group" aria-labelledby="filter-platform" className="flex gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 relative">
-                            {["win-linux", "mac", "switch"].map((p) => (
-                                <button
-                                    key={p}
-                                    onClick={() => setPlatformFilter(p)}
-                                    aria-pressed={platformFilter === p}
-                                    className={`relative flex-1 py-1.5 rounded-lg capitalize transition-colors duration-200 z-0 ${platformFilter === p ? "text-slate-950 font-extrabold" : "text-slate-400 hover:text-slate-200"}`}
-                                >
-                                    {p === "win-linux" ? "Win/Linux" : p}
-
-                                    {/* Animation for Platform */}
-                                    {platformFilter === p && (
-                                        <motion.div
-                                            layoutId="activePlatform"
-                                            className="absolute inset-0 bg-amber-500 rounded-lg -z-10"
-                                            transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                                        />
-                                    )}
-                                </button>
-                            ))}
-                        </div>
+                <LayoutGroup>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-950/40 p-4 rounded-2xl border border-slate-800/80 text-xs font-bold">
+                        <SegmentedControl label="Plataforma" options={PLATFORM_OPTIONS} value={platformFilter} onChange={setPlatformFilter} />
+                        {/* On Switch the store is always the eShop: shown fixed and disabled */}
+                        {platformFilter === "switch" ? (
+                            <SegmentedControl label="Versión" options={SWITCH_STORE_OPTIONS} value="nintendo" disabled />
+                        ) : (
+                            <SegmentedControl label="Versión" options={STORE_OPTIONS} value={storeFilter} onChange={setStoreFilter} />
+                        )}
+                        <SegmentedControl label="¿Usar parche de España si hubiera uno?" options={LANG_OPTIONS} value={langFilter} onChange={setLangFilter} />
                     </div>
-
-                    {/* STOREFRONT TOGGLE */}
-                    <div className="space-y-2">
-                        <p id="filter-store" className="text-amber-500 block text-center">Versión</p>
-                        <div role="group" aria-labelledby="filter-store" className={`flex gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 transition-all duration-300 relative ${platformFilter === "switch" ? "opacity-40 pointer-events-none" : ""}`}>
-                            {platformFilter === "switch" ? (
-                                // No interaction/animations on Switch
-                                <button disabled aria-pressed="true" className="relative flex-1 py-1.5 rounded-lg bg-slate-800 text-amber-500 cursor-not-allowed z-10">
-                                    Nintendo eShop
-                                </button>
-                            ) : (
-                                ["default", "epic", "microsoft"].map((s) => (
-                                    <button
-                                        key={s}
-                                        onClick={() => setStoreFilter(s)}
-                                        aria-pressed={storeFilter === s}
-                                        className={`relative flex-1 py-1.5 rounded-lg capitalize transition-colors duration-200 z-0 ${storeFilter === s ? "text-slate-950 font-extrabold" : "text-slate-400 hover:text-slate-200"}`}
-                                    >
-                                        {s === "default" ? "Steam" : s === "epic" ? "Epic" : "MS Store"}
-
-                                        {/* Animation for Storefront */}
-                                        {storeFilter === s && (
-                                            <motion.div
-                                                layoutId="activeStore"
-                                                className="absolute inset-0 bg-amber-500 rounded-lg -z-10"
-                                                transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                                            />
-                                        )}
-                                    </button>
-                                ))
-                            )}
-                        </div>
-                    </div>
-
-                    {/* C. LANGUAGE REGION TOGGLE */}
-                    <div className="space-y-2">
-                        <p id="filter-lang" className="text-amber-500 block text-center">¿Usar parche de España si hubiera uno?</p>
-                        <div role="group" aria-labelledby="filter-lang" className="flex gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 relative">
-                            {[
-                                { id: "latam", label: "No" },
-                                { id: "spain", label: "Sí" }
-                            ].map((l) => (
-                                <button
-                                    key={l.id}
-                                    onClick={() => setLangFilter(l.id)}
-                                    aria-pressed={langFilter === l.id}
-                                    className={`relative flex-1 py-1.5 rounded-lg transition-colors duration-200 z-0 ${langFilter === l.id ? "text-slate-950 font-extrabold" : "text-slate-400 hover:text-slate-200"}`}
-                                >
-                                    {l.label}
-                                    {/* Animation for Language */}
-                                    {langFilter === l.id && (
-                                        <motion.div
-                                            layoutId="activeLang"
-                                            className="absolute inset-0 bg-amber-500 rounded-lg -z-10"
-                                            transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                                        />
-                                    )}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                </div>
                 </LayoutGroup>
 
                 {/* DATA GRID DRAWER ELEMENT */}

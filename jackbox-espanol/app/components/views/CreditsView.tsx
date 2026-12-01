@@ -9,8 +9,14 @@ import DubGameCard from "../cards/DubGameCard";
 import CreditCardList from "../cards/CreditCardList";
 import CreditCardText from "../cards/CreditCardText";
 import { AnimatePresence, motion } from "framer-motion";
+import SegmentedControl, { type SegmentedOption } from "../ui/SegmentedControl";
 
 type CreditView = "translations" | "dubs";
+
+const VIEW_OPTIONS: SegmentedOption<CreditView>[] = [
+    { value: "translations", label: "Traducciones" },
+    { value: "dubs", label: "Doblajes" },
+];
 
 export default function CreditsPage() {
     const [activeView, setActiveView] = useState<CreditView>("translations");
@@ -37,41 +43,14 @@ export default function CreditsPage() {
 
             {/* SEGMENTED TOGGLE SWITCH CONTROLLER */}
             <div className="flex justify-center w-full">
-                <div role="group" aria-label="Tipo de créditos" className="bg-slate-950/60 p-1 rounded-2xl border border-slate-800/60 flex items-center gap-1">
-                    <button
-                        onClick={() => setActiveView("translations")}
-                        aria-pressed={activeView === "translations"}
-                        className={`relative px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-colors duration-200 z-10 ${activeView === "translations" ? "text-slate-950 font-extrabold" : "text-slate-400 hover:text-slate-200"
-                            }`}
-                    >
-                        Traducciones
-
-                        {/* Animation for Translations */}
-                        {activeView === "translations" && (
-                            <motion.div
-                                layoutId="activeTabPill"
-                                className="absolute inset-0 bg-amber-500 rounded-xl shadow-md -z-10"
-                                transition={{ type: "spring", stiffness: 380, damping: 50 }}
-                            />
-                        )}
-                    </button>
-                    <button
-                        onClick={() => setActiveView("dubs")}
-                        aria-pressed={activeView === "dubs"}
-                        className={`relative px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-colors duration-200 z-10 ${activeView === "dubs" ? "text-slate-950 font-extrabold" : "text-slate-400 hover:text-slate-200"
-                            }`}
-                    >
-                        Doblajes
-                        {/* Animation for Dubs */}
-                        {activeView === "dubs" && (
-                            <motion.div
-                                layoutId="activeTabPill"
-                                className="absolute inset-0 bg-amber-500 rounded-xl shadow-md -z-10"
-                                transition={{ type: "spring", stiffness: 380, damping: 50 }}
-                            />
-                        )}
-                    </button>
-                </div>
+                <SegmentedControl
+                    variant="tabs"
+                    label="Tipo de créditos"
+                    hideLabel
+                    options={VIEW_OPTIONS}
+                    value={activeView}
+                    onChange={setActiveView}
+                />
             </div>
 
             {/* CONDITIONAL REGISTRY ROUTING SECTIONS */}
